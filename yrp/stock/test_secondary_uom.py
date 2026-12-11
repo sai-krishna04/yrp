@@ -10,6 +10,7 @@ from yrp.stock.secondary_uom import (
 	get_item_secondary_uoms,
 	get_variant_stage,
 	normalize_secondary_quantities,
+	validate_mandatory_quantities,
 	validate_secondary_uom_rows,
 )
 from yrp.stock.test_uom import _dependent_item_variant
@@ -115,6 +116,17 @@ class TestSecondaryUOMRule(FrappeTestCase):
 			[{"uom": "Bag", "qty": -1}],
 			rule,
 		)
+
+	def test_parent_flag_skips_manage_stock_check(self):
+		doc = frappe.get_doc({"doctype": "YRP Stock Entry"})
+		row = doc.append("items", {"qty": 5})
+		rule = SecondaryUOMs(_rows(("Roll", 0, 1)))
+		empty = [{"uom": "Roll", "qty": 0}]
+		self.assertRaisesRegex(
+			frappe.ValidationError, "Roll", validate_mandatory_quantities, row, empty, rule
+		)
+		doc.flags.ignore_secondary_mandatory = True
+		validate_mandatory_quantities(row, empty, rule)
 
 	def test_without_mandatory_only_the_default_is_recorded(self):
 		rule = SecondaryUOMs(_rows(("Roll", 1, 0), ("Bag", 0, 0)))

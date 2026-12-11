@@ -290,6 +290,10 @@ def apply_secondary_quantities(row, rule):
 
 
 def validate_mandatory_quantities(row, entries, rule):
+	"""A parent with flags.ignore_secondary_mandatory (Simple Cutting) skips the Manage Stock check."""
+	parent = getattr(row, "parent_doc", None)
+	if parent and parent.flags.ignore_secondary_mandatory:
+		return
 	if not rule.has_mandatory or not _row_has_quantity(row):
 		return
 	if not any(flt(entry["qty"]) > 0 for entry in entries):
